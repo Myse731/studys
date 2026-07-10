@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OneFit - 맞춤형 식단 플래너</title>
   <link rel="stylesheet" href="css/style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
 </head>
 <body>
   <div class="container">
@@ -246,6 +246,15 @@
               </div>
             </div>
           </div>
+          
+          <!-- 예상 체중 변화 시뮬레이터 -->
+          <div class="simulator-section" id="weightSimulator" style="display: none;">
+            <h3>📉 예상 체중 변화 시뮬레이터</h3>
+            <p class="simulator-desc">식단 계획 기간 동안 이 식단을 유지했을 때 예상되는 체중 변화입니다.</p>
+            <div class="simulation-chart-container">
+              <div class="simulation-timeline" id="simulationTimeline"></div>
+            </div>
+          </div>
         </div>
 
         <div class="tab-bar" id="dayTabs"></div>
@@ -257,6 +266,31 @@
           </div>
           <div id="mealNotice" class="meal-notice-box"></div>
           <div id="mealPlan" class="meal-plan"></div>
+        </div>
+
+        <!-- 오늘의 수분 충전기 -->
+        <div class="card water-card" id="waterTrackerCard" style="display: none;">
+          <div class="card-header">
+            <h2>💧 오늘의 수분 충전기</h2>
+            <span class="step-badge">수분</span>
+          </div>
+          <div class="water-tracker-content">
+            <div class="water-info">
+              <span class="water-target-label">권장 수분 섭취량:</span>
+              <strong id="waterTargetValue">-</strong>
+            </div>
+            <div class="water-progress-container">
+              <div class="water-glass-icon">🥤</div>
+              <div class="water-progress-bar-wrap">
+                <div class="water-progress-bar" id="waterProgressBar"></div>
+              </div>
+              <span class="water-current-text" id="waterCurrentText">0 / 0 ml</span>
+            </div>
+            <div class="water-actions-row">
+              <button type="button" class="btn-secondary" id="drinkCupBtn">➕ 1컵 추가 (250ml)</button>
+              <button type="button" class="btn-secondary" id="resetCupBtn" style="border-color: #ef4444; color: #ef4444;">초기화</button>
+            </div>
+          </div>
         </div>
 
         <div class="card shop-card" id="topShopCard" style="display:none;">

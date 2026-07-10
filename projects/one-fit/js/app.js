@@ -21,6 +21,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let uploadedImageData = null;
   let finalGeneratedPlan = {};
+  let currentWater = 0;
+  let waterTarget = 2000;
 
   // === 1. 동적 스케일링 ===
   const MEAL_RATIOS = { breakfast: 0.25, lunch: 0.35, dinner: 0.30, snack: 0.10 };
@@ -407,6 +409,76 @@ document.addEventListener('DOMContentLoaded', () => {
     if (plan) renderShopSearchList(plan);
   }
 
+  // === 식품 정보 및 건강 위험도/추천 매칭 엔진 ===
+  function getFoodSafetyBadges(food) {
+    if (!food) return '';
+    let badges = '';
+
+    // 1. 제외 식품 체크
+    const excFoodsInput = document.getElementById('excludeFoods');
+    const excFoodsVal = excFoodsInput ? excFoodsInput.value : '';
+    const excArr = excFoodsVal ? excFoodsVal.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) : [];
+    
+    let fullExcludes = [...excArr];
+    excArr.forEach(word => {
+      if (alternativeKeywords[word]) {
+        fullExcludes = fullExcludes.concat(alternativeKeywords[word]);
+      }
+    });
+
+    const matchedExc = fullExcludes.find(ex => food.name.toLowerCase().includes(ex) || (food.tags && food.tags.some(t => t.toLowerCase().includes(ex))));
+    if (matchedExc) {
+      badges += `<span class="badge badge-danger">⚠️ 제외 식품 감지 (${matchedExc})</span>`;
+    }
+
+    // 2. 건강 상태 필터 기반 안내 배지
+    const activeConditions = [];
+    document.querySelectorAll('input[name="conditions"]:checked').forEach(c => {
+      if (c.value !== 'none') activeConditions.push(c.value);
+    });
+
+    activeConditions.forEach(cond => {
+      if (cond === 'diabetes') {
+        const warningKeywords = ['오렌지주스', '꿀', '허니', '바나나', '사과'];
+        const recommendKeywords = ['현미밥', '통밀빵', '잡곡밥', '닭가슴살', '두부', '야채', '오트밀'];
+        if (warningKeywords.some(kw => food.name.includes(kw) || (food.tags && food.tags.some(t => t.includes(kw))))) {
+          badges += `<span class="badge badge-warning">⚠️ 당뇨 주의 (고당도 식품)</span>`;
+        } else if (recommendKeywords.some(kw => food.name.includes(kw) || (food.tags && food.tags.some(t => t.includes(kw))))) {
+          badges += `<span class="badge badge-success">🩺 당뇨 권장 (저당/통곡물)</span>`;
+        }
+      }
+      if (cond === 'hypertension') {
+        const warningKeywords = ['된장국', '제육', '불고기', '김치', '삼겹살'];
+        const recommendKeywords = ['야채', '브로콜리', '시금치', '토마토', '바나나', '견과류', '아몬드'];
+        if (warningKeywords.some(kw => food.name.includes(kw))) {
+          badges += `<span class="badge badge-warning">⚠️ 고혈압 주의 (염분/지방)</span>`;
+        } else if (recommendKeywords.some(kw => food.name.includes(kw) || (food.tags && food.tags.some(t => t.includes(kw))))) {
+          badges += `<span class="badge badge-success">🩺 고혈압 권장 (고칼륨/저나트륨)</span>`;
+        }
+      }
+      if (cond === 'hyperlipidemia') {
+        const warningKeywords = ['삼겹살', '스테이크', '불고기', '제육'];
+        const recommendKeywords = ['연어', '고등어', '아보카도', '두부', '오트밀', '견과류', '아몬드'];
+        if (warningKeywords.some(kw => food.name.includes(kw))) {
+          badges += `<span class="badge badge-warning">⚠️ 고지혈증 주의 (포화지방)</span>`;
+        } else if (recommendKeywords.some(kw => food.name.includes(kw) || (food.tags && food.tags.some(t => t.includes(kw))))) {
+          badges += `<span class="badge badge-success">🩺 고지혈증 권장 (불포화지방)</span>`;
+        }
+      }
+      if (cond === 'gastritis') {
+        const warningKeywords = ['블랙커피', '오렌지주스', '제육', '삼겹살', '커피'];
+        const recommendKeywords = ['두부', '계란', '달걀', '요거트', '그릭'];
+        if (warningKeywords.some(kw => food.name.includes(kw) || (food.tags && food.tags.some(t => t.includes(kw))))) {
+          badges += `<span class="badge badge-warning">⚠️ 위염 주의 (카페인/자극성)</span>`;
+        } else if (recommendKeywords.some(kw => food.name.includes(kw) || (food.tags && food.tags.some(t => t.includes(kw))))) {
+          badges += `<span class="badge badge-success">🩺 위염 권장 (부드러운 단백질)</span>`;
+        }
+      }
+    });
+
+    return badges ? `<div class="food-safety-badges">${badges}</div>` : '';
+  }
+
   // 7. 단일 일자 그리기
   function renderSingleDayPlan(dayKey) {
     const dataBlock = finalGeneratedPlan[dayKey];
@@ -422,6 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       let foodTags = '';
       let benefitText = '';
+      let safetyBadgesHtml = '';
       if (mealData && mealData.items) {
         mealData.items.forEach(it => {
           if (it && it.name) {
@@ -430,6 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
           }
           if (it && it.benefit) benefitText = it.benefit;
+          safetyBadgesHtml += getFoodSafetyBadges(it);
         });
       }
 
@@ -442,6 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
         <div class="meal-foods">${foodTags}</div>
+        ${safetyBadgesHtml}
         ${benefitText ? `<div class="meal-benefit">💚 ${benefitText}</div>` : ''}
       `;
       container.appendChild(div);
@@ -559,7 +634,17 @@ document.addEventListener('DOMContentLoaded', () => {
           });
         }
 
-        const cores = calculateCore(gender, weight, height, age, activity, 'maintain');
+        let parsedGoal = 'maintain';
+        const goalLower = goalTxt.toLowerCase();
+        if (goalLower.includes('감량') || goalLower.includes('다이어트') || goalLower.includes('빼') || goalLower.includes('줄') || goalLower.includes('감소') || goalLower.includes('데피') || goalLower.includes('컷')) {
+          parsedGoal = 'lose';
+        } else if (goalLower.includes('증량') || goalLower.includes('찌우') || goalLower.includes('증가') || goalLower.includes('벌크') || goalLower.includes('키우')) {
+          parsedGoal = 'gain';
+        } else if (goalLower.includes('근육') || goalLower.includes('근성장') || goalLower.includes('벌크업')) {
+          parsedGoal = 'muscle';
+        }
+
+        const cores = calculateCore(gender, weight, height, age, activity, parsedGoal);
         lastTargetCal = cores.target;
 
         if (document.getElementById('bmiValue')) document.getElementById('bmiValue').innerText = cores.bmi.toFixed(1);
@@ -567,7 +652,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (document.getElementById('bmrValue')) document.getElementById('bmrValue').innerText = `${Math.round(cores.bmr)} kcal`;
         if (document.getElementById('tdeeValue')) document.getElementById('tdeeValue').innerText = `${Math.round(cores.tdee)} kcal`;
         if (document.getElementById('targetCalValue')) document.getElementById('targetCalValue').innerText = `${Math.round(cores.target)} kcal`;
-        if (document.getElementById('targetCalDesc')) document.getElementById('targetCalDesc').innerText = `목표 매칭 칼로리`;
+        
+        let goalLabel = '하루 유지 필요 칼로리';
+        if (parsedGoal === 'lose') goalLabel = '체중 감량 목표 칼로리 (-500kcal)';
+        else if (parsedGoal === 'gain') goalLabel = '체중 증량 목표 칼로리 (+300kcal)';
+        else if (parsedGoal === 'muscle') goalLabel = '근육량 증가 목표 칼로리 (+400kcal)';
+        if (document.getElementById('targetCalDesc')) document.getElementById('targetCalDesc').innerText = goalLabel;
 
         const pGram = Math.round((cores.target * 0.3) / 4);
         const cGram = Math.round((cores.target * 0.4) / 4);
@@ -587,6 +677,25 @@ document.addEventListener('DOMContentLoaded', () => {
             <span><strong>${name}</strong> 님</span> | <span>${gender==='male'?'남성':'여성'} (${age}세)</span> | 
             <span>${height}cm / ${weight}kg</span>${periodStr}${goalNote}${prefNote}
           `;
+        }
+
+        // 예상 체중 변화 시뮬레이터 렌더링
+        renderWeightSimulator(weight, cores.target, cores.tdee, totalDays);
+
+        // 수분 트래커 카드 초기화
+        waterTarget = Math.round(weight * 30);
+        currentWater = 0;
+        if (document.getElementById('waterTargetValue')) {
+          document.getElementById('waterTargetValue').innerText = `${waterTarget} ml`;
+        }
+        if (document.getElementById('waterCurrentText')) {
+          document.getElementById('waterCurrentText').innerText = `0 / ${waterTarget} ml`;
+        }
+        if (document.getElementById('waterProgressBar')) {
+          document.getElementById('waterProgressBar').style.width = '0%';
+        }
+        if (document.getElementById('waterTrackerCard')) {
+          document.getElementById('waterTrackerCard').style.display = 'block';
         }
 
         // === 동적 스케일링 ===
@@ -692,6 +801,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // 10. 수정 버튼 리스너
   function resetToInputMode() {
     if (resultSection) resultSection.style.display = 'none';
+    if (document.getElementById('waterTrackerCard')) {
+      document.getElementById('waterTrackerCard').style.display = 'none';
+    }
     if (inputSection) {
       inputSection.style.display = 'block';
       inputSection.scrollIntoView({ behavior: 'smooth' });
@@ -724,6 +836,81 @@ document.addEventListener('DOMContentLoaded', () => {
   const bulkShopBtn = document.getElementById('bulkShopBtn');
   if (bulkShopBtn) {
     bulkShopBtn.addEventListener('click', openBulkShop);
+  }
+
+  // 12. 수분 트래커 버튼 리스너
+  const drinkCupBtn = document.getElementById('drinkCupBtn');
+  const resetCupBtn = document.getElementById('resetCupBtn');
+
+  if (drinkCupBtn) {
+    drinkCupBtn.addEventListener('click', () => {
+      currentWater += 250;
+      const pct = Math.min((currentWater / waterTarget) * 100, 100);
+      if (document.getElementById('waterCurrentText')) {
+        document.getElementById('waterCurrentText').innerText = `${currentWater} / ${waterTarget} ml`;
+      }
+      if (document.getElementById('waterProgressBar')) {
+        document.getElementById('waterProgressBar').style.width = `${pct}%`;
+      }
+    });
+  }
+
+  if (resetCupBtn) {
+    resetCupBtn.addEventListener('click', () => {
+      currentWater = 0;
+      if (document.getElementById('waterCurrentText')) {
+        document.getElementById('waterCurrentText').innerText = `0 / ${waterTarget} ml`;
+      }
+      if (document.getElementById('waterProgressBar')) {
+        document.getElementById('waterProgressBar').style.width = '0%';
+      }
+    });
+  }
+
+  // 13. 예상 체중 시뮬레이터 렌더링 함수
+  function renderWeightSimulator(weight, targetCal, tdee, totalDays) {
+    const simulatorContainer = document.getElementById('weightSimulator');
+    const timeline = document.getElementById('simulationTimeline');
+    if (!simulatorContainer || !timeline) return;
+
+    const calorieDiff = tdee - targetCal;
+    const dailyLoss = calorieDiff / 7700;
+    const totalLoss = dailyLoss * totalDays;
+    const finalWeight = weight - totalLoss;
+
+    simulatorContainer.style.display = 'block';
+    timeline.innerHTML = '';
+
+    // 시작 노드
+    addTimelineNode(timeline, '시작', `${weight.toFixed(1)}kg`, 'active');
+
+    // 주차별 또는 일정 간격 노드 계산
+    const interval = totalDays <= 7 ? 1 : 7;
+    const steps = Math.ceil(totalDays / interval);
+    
+    for (let i = 1; i <= steps; i++) {
+      const days = Math.min(i * interval, totalDays);
+      const loss = dailyLoss * days;
+      const currentW = weight - loss;
+      const label = days === totalDays ? '종료' : (interval === 1 ? `${days}일차` : `${i}주차`);
+      const subLabel = `${currentW.toFixed(1)}kg`;
+      const diffText = loss >= 0 ? `-${loss.toFixed(1)}kg` : `+${Math.abs(loss).toFixed(1)}kg`;
+      
+      addTimelineNode(timeline, label, `${subLabel} (${diffText})`, days === totalDays ? 'final' : '');
+    }
+  }
+
+  function addTimelineNode(parent, label, value, className) {
+    const node = document.createElement('div');
+    node.className = `timeline-node ${className || ''}`;
+    node.innerHTML = `
+      <div class="node-circle"></div>
+      <div class="node-content">
+        <span class="node-label">${label}</span>
+        <span class="node-value">${value}</span>
+      </div>
+    `;
+    parent.appendChild(node);
   }
 
   // === 레시피 데이터베이스 ===
@@ -810,17 +997,29 @@ document.addEventListener('DOMContentLoaded', () => {
   // === 레시피 모드 토글 ===
   const recipeToggleBtn = document.getElementById('recipeToggleBtn');
   const recipeSection = document.getElementById('recipeSection');
+  let previousInputDisplay = 'block';
+  let previousResultDisplay = 'none';
 
   if (recipeToggleBtn && recipeSection) {
     recipeToggleBtn.addEventListener('click', () => {
       const isActive = recipeToggleBtn.classList.toggle('active');
       recipeToggleBtn.innerText = isActive ? '✕ 닫기' : '🥗 레시피';
       recipeSection.style.display = isActive ? 'block' : 'none';
-      if (inputSection) inputSection.style.display = isActive ? 'none' : 'block';
-      if (resultSection) resultSection.style.display = isActive ? 'none' : '';
+      
       if (isActive) {
+        // 레시피 모드 진입 시 현재 상태 저장
+        if (inputSection) previousInputDisplay = inputSection.style.display || 'block';
+        if (resultSection) previousResultDisplay = resultSection.style.display || 'none';
+        
+        if (inputSection) inputSection.style.display = 'none';
+        if (resultSection) resultSection.style.display = 'none';
+        
         const activeTab = document.querySelector('.recipe-tab.active');
         showRecipeCategory(activeTab ? activeTab.dataset.category : 'drink');
+      } else {
+        // 레시피 모드 해제 시 이전 상태 복원
+        if (inputSection) inputSection.style.display = previousInputDisplay;
+        if (resultSection) resultSection.style.display = previousResultDisplay;
       }
     });
   }
