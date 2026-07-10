@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OneFit - 맞춤형 식단 플래너</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="header-row">
+        <div class="logo">
+          <span class="logo-icon">&#9652;</span>
+          <h1>OneFit</h1>
+        </div>
+        <div class="header-actions">
+          <button class="btn-recipe-toggle" id="recipeToggleBtn">🥗 레시피</button>
+          <button class="dark-toggle" id="darkToggle" title="다크 모드 전환">☀️</button>
+        </div>
+      </div>
+      <p class="subtitle">당신의 몸과 목표에 딱 맞는 맞춤형 식단을 만들어드립니다</p>
+    </header>
+
+    <main>
+      <section class="form-section" id="inputSection">
+        <div class="card">
+          <div class="card-header">
+            <h2>내 정보 입력</h2>
+            <span class="step-badge">STEP 1</span>
+          </div>
+          <form id="healthForm" novalidate>
+            <div class="form-row">
+              <div class="form-group half">
+                <label for="name">이름</label>
+                <input type="text" id="name" placeholder="이름을 입력하세요" value="사용자">
+              </div>
+              <div class="form-group half">
+                <label for="gender">성별</label>
+                <div class="radio-group">
+                  <label class="radio-label">
+                    <input type="radio" name="gender" value="male" checked>
+                    <span>남성</span>
+                  </label>
+                  <label class="radio-label">
+                    <input type="radio" name="gender" value="female">
+                    <span>여성</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group third">
+                <label for="age">만 나이</label>
+                <input type="number" id="age" min="10" max="100" placeholder="30" value="30">
+              </div>
+              <div class="form-group third">
+                <label for="height">키 (cm)</label>
+                <input type="number" id="height" min="100" max="250" step="0.1" placeholder="170" value="170">
+              </div>
+              <div class="form-group third">
+                <label for="weight">몸무게 (kg)</label>
+                <input type="number" id="weight" min="20" max="300" step="0.1" placeholder="70" value="70">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="activity">활동량</label>
+              <select id="activity">
+                <option value="1.2">거의 없음 (사무직, 운동 ❌)</option>
+                <option value="1.375" selected>가벼움 (주 1-2회 운동)</option>
+                <option value="1.55">보통 (주 3-5회 운동)</option>
+                <option value="1.725">활발함 (주 6-7회 운동)</option>
+                <option value="1.9">매우 활발함 (매일 격렬한 운동/육체노동)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="exerciseDetail">상세 운동 내용 (선택)</label>
+              <input type="text" id="exerciseDetail" placeholder="예: 헬스 1시간(주3회), 수영 40분(주2회)...">
+            </div>
+
+            <div class="form-row">
+              <div class="form-group half">
+                <label for="dietStart">식단 시작일</label>
+                <input type="date" id="dietStart">
+              </div>
+              <div class="form-group half">
+                <label for="dietEnd">식단 종료일</label>
+                <input type="date" id="dietEnd">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="goalText">목표를 자유롭게 입력하세요</label>
+              <input type="text" id="goalText" placeholder="예: 체지방 감량 + 근육 유지, 건강한 체중 증가 ...">
+            </div>
+
+            <div class="form-group">
+              <label for="dietPreference">원하는 식단 구성 (선택)</label>
+              <textarea id="dietPreference" rows="2" placeholder="예: 단백질 위주 고단백 식단, 가볍게 샐러드 중심..."></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group half">
+                <label for="includeFoods">꼭 포함할 음식</label>
+                <input type="text" id="includeFoods" placeholder="예: 닭가슴살, 고구마 (쉼표 구분)">
+              </div>
+              <div class="form-group half">
+                <label for="excludeFoods">제외할 음식</label>
+                <div class="exclude-input-wrap">
+                  <input type="text" id="excludeFoods" placeholder="예: 돼지고기, 소고기 (쉼표 구분)">
+                  <button type="button" class="btn-scan" id="allergyScanBtn" title="알러지 성분표 스캔">📷 스캔</button>
+                </div>
+                <input type="file" id="allergyScanInput" accept="image/*" hidden>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>건강 상태 (해당되는 항목을 모두 선택하세요)</label>
+              <div class="checkbox-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" name="conditions" value="diabetes">
+                  <span>당뇨</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="conditions" value="hypertension">
+                  <span>고혈압</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="conditions" value="hyperlipidemia">
+                  <span>고지혈증</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="conditions" value="gastritis">
+                  <span>위염/역류성 식도염</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="conditions" value="kidney">
+                  <span>신장 질환</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="conditions" value="pregnancy">
+                  <span>임신/수유 중</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="conditions" value="none" id="conditionNone">
+                  <span>해당 없음</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="conditions" value="other">
+                  <span>기타 사항</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>건강검진 결과지 / 진단서 이미지 (선택)</label>
+              <div class="upload-zone" id="uploadZone">
+                <input type="file" id="reportImage" accept="image/*" hidden>
+                <div class="upload-placeholder" id="uploadPlaceholder">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                  <span>클릭하거나 이미지를 끌어다 놓으세요</span>
+                  <span class="upload-hint">JPG, PNG, WEBP (최대 10MB)</span>
+                </div>
+                <div class="upload-preview" id="uploadPreview" style="display:none;">
+                  <img id="previewImage" alt="업로드한 이미지 미리보기">
+                  <button type="button" class="upload-remove" id="uploadRemoveBtn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary" id="submitBtn">
+              <span>식단 추천 받기</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section class="result-section" id="resultSection" style="display: none;">
+        <div class="card result-card">
+          <div class="card-header result-header">
+            <h2>
+              <span class="result-icon">&#10003;</span>
+              맞춤 식단 분석 결과
+            </h2>
+            <span class="step-badge">완료</span>
+          </div>
+
+          <div class="user-summary" id="userSummary"></div>
+
+          <div class="stats-grid" id="statsGrid">
+            <div class="stat-box">
+              <span class="stat-icon">📊</span>
+              <span class="stat-label">BMI</span>
+              <span class="stat-value" id="bmiValue">-</span>
+              <span class="stat-desc" id="bmiDesc">-</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-icon">🔥</span>
+              <span class="stat-label">기초 대사량 (BMR)</span>
+              <span class="stat-value" id="bmrValue">-</span>
+              <span class="stat-desc">하루 최소 필요 칼로리</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-icon">⚡</span>
+              <span class="stat-label">총 소비 에너지 (TDEE)</span>
+              <span class="stat-value" id="tdeeValue">-</span>
+              <span class="stat-desc">활동량 반영</span>
+            </div>
+            <div class="stat-box highlight">
+              <span class="stat-icon">🎯</span>
+              <span class="stat-label">목표 섭취 칼로리</span>
+              <span class="stat-value" id="targetCalValue">-</span>
+              <span class="stat-desc" id="targetCalDesc">-</span>
+            </div>
+          </div>
+
+          <div class="macro-section">
+            <h3>권장 영양소 비율</h3>
+            <div class="macro-bars" id="macroBars">
+              <div class="macro-item">
+                <div class="macro-header">
+                  <span>단백질</span>
+                  <span id="proteinMacro">-</span>
+                </div>
+                <div class="macro-bar"><div class="macro-fill protein" id="proteinBar"></div></div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-header">
+                  <span>탄수화물</span>
+                  <span id="carbsMacro">-</span>
+                </div>
+                <div class="macro-bar"><div class="macro-fill carbs" id="carbsBar"></div></div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-header">
+                  <span>지방</span>
+                  <span id="fatMacro">-</span>
+                </div>
+                <div class="macro-bar"><div class="macro-fill fat" id="fatBar"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-bar" id="dayTabs"></div>
+
+        <div class="card meal-card">
+          <div class="card-header">
+            <h2>🥗 맞춤 식단표</h2>
+            <span class="step-badge">식단</span>
+          </div>
+          <div id="mealNotice" class="meal-notice-box"></div>
+          <div id="mealPlan" class="meal-plan"></div>
+        </div>
+
+        <div class="card shop-card" id="topShopCard" style="display:none;">
+          <div class="card-header">
+            <h2>🛒 이 식단의 식재료 구매처</h2>
+            <span class="step-badge">쇼핑</span>
+          </div>
+          <p class="shop-intro">이 식단에 필요한 식재료들을 클릭하시면 해당 쇼핑몰의 실시간 검색 페이지로 즉시 연결됩니다.</p>
+          <button class="btn-secondary btn-bulk-shop" id="bulkShopBtn">🚚 전체 식재료 쿠팡에서 모아보기</button>
+          <div id="shopList" class="shop-list"></div>
+        </div>
+
+        <div class="card report-card" id="reportCard" style="display:none;">
+          <div class="card-header">
+            <h2>📋 업로드한 건강 보고서</h2>
+            <span class="step-badge">첨부</span>
+          </div>
+          <div class="report-image-wrap" id="reportImageWrap">
+            <img id="reportImageDisplay" alt="건강 보고서 이미지">
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:12px;margin-bottom:16px;">
+          <button class="btn-secondary" id="savePlanBtn">📄 식단표 저장하기 (인쇄)</button>
+        </div>
+        <div class="action-row" style="display: flex; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="modifyBtn">내 정보 수정하기</button>
+          <button class="btn-secondary" id="resetBtn" style="border-color: #e74c3c; color: #e74c3c;">처음부터 다시 입력</button>
+        </div>
+      </section>
+
+      <section class="recipe-section" id="recipeSection" style="display:none;">
+        <div class="card recipe-card">
+          <div class="card-header">
+            <h2>🥗 초간단 건강 레시피</h2>
+            <span class="step-badge">레시피</span>
+          </div>
+          <div class="recipe-tabs">
+            <button type="button" class="recipe-tab active" data-category="drink">🥤 건강음료</button>
+            <button type="button" class="recipe-tab" data-category="food">🍳 건강음식</button>
+          </div>
+          <div id="recipeGrid" class="recipe-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>OneFit 개인 맞춤형 식단 플래너 &mdash; 건강한 변화를 시작하세요</p>
+    </footer>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
